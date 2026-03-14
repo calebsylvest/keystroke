@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Bar: vertical line before the character */
+.cursor-bar {
+  border-left: 2px solid #2563eb;
+}
+
+/* Underline: line beneath the character */
+.cursor-underline {
+  border-bottom: 2px solid #2563eb;
+}
+
+/* Box: outline around the current character */
+.cursor-box {
+  outline: 1.5px solid #2563eb;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
