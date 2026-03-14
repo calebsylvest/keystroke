@@ -3,7 +3,7 @@ export interface Lesson {
   sequenceNumber: number
   title: string
   description: string
-  stage: 'home_row' | 'top_row' | 'bottom_row' | 'full_keyboard' | 'speed' | 'accuracy'
+  stage: 'posture' | 'home_row' | 'top_row' | 'bottom_row' | 'full_keyboard' | 'capitals' | 'numbers' | 'symbols' | 'real_world' | 'speed' | 'accuracy'
   targetKeys: string[]
   content: string
   targetWpm: number

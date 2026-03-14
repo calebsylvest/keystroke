@@ -6,14 +6,22 @@ const STORAGE_KEY = 'keystroke_progress'
 
 const DEFAULT_PROGRESS: Progress = {
   attempts: [],
-  unlockedLessonIds: ['lesson-1'],
+  unlockedLessonIds: ['lesson-1-1'],
 }
 
 export function getProgress(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_PROGRESS
-    return JSON.parse(raw) as Progress
+    const stored = JSON.parse(raw) as Progress
+    // If stored progress references no valid lesson IDs, the data is stale — reset
+    const validIds = new Set(lessons.map(l => l.id))
+    const hasValidUnlocked = stored.unlockedLessonIds.some(id => validIds.has(id))
+    if (!hasValidUnlocked) {
+      saveProgress(DEFAULT_PROGRESS)
+      return DEFAULT_PROGRESS
+    }
+    return stored
   } catch {
     return DEFAULT_PROGRESS
   }
@@ -41,9 +49,19 @@ export function recordAttempt(attempt: LessonAttempt): Progress {
   if (attempt.passed) {
     const currentLesson = lessons.find(l => l.id === attempt.lessonId)
     if (currentLesson) {
-      const nextLesson = lessons.find(l => l.sequenceNumber === currentLesson.sequenceNumber + 1)
-      if (nextLesson && !newUnlocked.includes(nextLesson.id)) {
-        newUnlocked = [...newUnlocked, nextLesson.id]
+      // When lesson 6.8 is passed, unlock all Stage 7 lessons at once
+      if (currentLesson.id === 'lesson-6-8') {
+        const stage7Ids = lessons
+          .filter(l => l.stage === 'speed' || l.stage === 'accuracy')
+          .map(l => l.id)
+        for (const id of stage7Ids) {
+          if (!newUnlocked.includes(id)) newUnlocked = [...newUnlocked, id]
+        }
+      } else {
+        const nextLesson = lessons.find(l => l.sequenceNumber === currentLesson.sequenceNumber + 1)
+        if (nextLesson && !newUnlocked.includes(nextLesson.id)) {
+          newUnlocked = [...newUnlocked, nextLesson.id]
+        }
       }
     }
   }

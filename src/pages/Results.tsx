@@ -1,5 +1,7 @@
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { lessons } from '../data/lessons'
+import { useProgress, getBestAttempt } from '../hooks/useProgress'
+import { getPersonalizedTarget } from '../utils/typing'
 import { LessonAttempt, Lesson } from '../types'
 
 interface ResultsState {
@@ -7,15 +9,17 @@ interface ResultsState {
   lesson: Lesson
 }
 
+const STAGE7_STAGES = new Set(['speed', 'accuracy'])
+
 export default function Results() {
   const location = useLocation()
   const navigate = useNavigate()
   const { lessonId } = useParams<{ lessonId: string }>()
+  const { progress } = useProgress()
 
   const state = location.state as ResultsState | null
 
   if (!state?.attempt || !state?.lesson) {
-    // No state — redirect to lesson
     navigate(`/lessons/${lessonId}`, { replace: true })
     return null
   }
@@ -23,7 +27,53 @@ export default function Results() {
   const { attempt, lesson } = state
   const passed = attempt.passed
 
-  const nextLesson = lessons.find(l => l.sequenceNumber === lesson.sequenceNumber + 1)
+  // Posture lessons: simple confirmation screen, no metrics
+  if (lesson.stage === 'posture') {
+    const nextLesson = lessons.find(l => l.sequenceNumber === lesson.sequenceNumber + 1)
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        <div className="rounded-lg border bg-white p-8 border-gray-200">
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 mb-1">Got it!</h1>
+          <p className="text-sm text-gray-500 mb-8">{lesson.title}</p>
+          <div className="flex flex-wrap gap-3">
+            {nextLesson && (
+              <Link
+                to={`/lessons/${nextLesson.id}`}
+                className="px-4 py-2 rounded-md text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+              >
+                Next →
+              </Link>
+            )}
+            <Link
+              to="/lessons"
+              className="px-4 py-2 rounded-md text-sm font-medium bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-colors"
+            >
+              All Lessons
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // For Stage 7, compute personalized target from student's best WPM across all stage 7 attempts
+  const isStage7 = STAGE7_STAGES.has(lesson.stage)
+  const stage7BestWpm = isStage7
+    ? lessons
+        .filter(l => STAGE7_STAGES.has(l.stage))
+        .reduce((best, l) => {
+          const b = getBestAttempt(l.id, progress)
+          return b && b.wpm > best ? b.wpm : best
+        }, 0)
+    : 0
+  const effectiveTargetWpm = isStage7
+    ? getPersonalizedTarget(lesson.targetWpm, stage7BestWpm)
+    : lesson.targetWpm
+
+  // Next lesson: stage 7 lessons don't chain sequentially
+  const nextLesson = isStage7
+    ? null
+    : lessons.find(l => l.sequenceNumber === lesson.sequenceNumber + 1)
 
   const MetricRow = ({
     label,
@@ -58,8 +108,8 @@ export default function Results() {
           <MetricRow
             label="Your Speed"
             value={`${attempt.wpm} WPM`}
-            target={`${lesson.targetWpm} WPM`}
-            met={attempt.wpm >= lesson.targetWpm}
+            target={`${effectiveTargetWpm} WPM`}
+            met={attempt.wpm >= effectiveTargetWpm}
           />
           <MetricRow
             label="Your Accuracy"
@@ -71,7 +121,9 @@ export default function Results() {
 
         {!passed && (
           <p className="text-sm text-gray-500 mb-6">
-            You haven't unlocked the next lesson yet, but you can keep practicing.
+            {isStage7
+              ? 'Keep practicing — Stage 7 lessons are always available to retry.'
+              : "You haven't unlocked the next lesson yet, but you can keep practicing."}
           </p>
         )}
 

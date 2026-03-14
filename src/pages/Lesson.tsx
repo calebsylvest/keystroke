@@ -55,6 +55,21 @@ export default function Lesson() {
 
   if (!lesson) return null
 
+  const isPosture = lesson.stage === 'posture'
+
+  const handleGotIt = () => {
+    const attempt = {
+      lessonId: lesson.id,
+      wpm: 0,
+      accuracy: 100,
+      durationSeconds: 0,
+      passed: true,
+      completedAt: new Date().toISOString(),
+    }
+    recordAttempt(attempt)
+    navigate(`/lessons/${lesson.id}/results`, { state: { attempt, lesson } })
+  }
+
   const handleBegin = () => {
     hasRecordedRef.current = false
     engine.reset()
@@ -62,6 +77,29 @@ export default function Lesson() {
     setTimeout(() => {
       document.querySelector<HTMLInputElement>('input[aria-label="Typing input"]')?.focus()
     }, 50)
+  }
+
+  // Posture lessons: show instructional text + "Got it" button, no typing
+  if (isPosture) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        <div className="text-sm font-medium text-gray-400 uppercase tracking-wide mb-1">
+          Lesson {lesson.sequenceNumber}
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900 mb-6">{lesson.title}</h1>
+        <div className="prose prose-gray max-w-none mb-8">
+          {lesson.description.split('\n\n').map((para, i) => (
+            <p key={i} className="text-gray-600 leading-relaxed mb-4 whitespace-pre-line">{para}</p>
+          ))}
+        </div>
+        <button
+          onClick={handleGotIt}
+          className="px-6 py-3 rounded-md text-base font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+        >
+          Got it — continue
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -97,7 +135,7 @@ export default function Lesson() {
               </button>
             </div>
 
-            <div className="mt-8 p-4 bg-gray-100 rounded-lg font-mono text-sm text-gray-500 leading-8 select-none">
+            <div className="mt-8 p-4 bg-gray-100 rounded-lg font-mono text-sm text-gray-500 leading-8 select-none whitespace-pre-wrap">
               {lesson.content}
             </div>
           </div>

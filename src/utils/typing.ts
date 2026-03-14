@@ -22,3 +22,10 @@ export function isPassing(
 ): boolean {
   return wpm >= targetWpm && accuracy >= targetAccuracy
 }
+
+// For Stage 7 lessons, targetWpm is a floor. The actual target is
+// 5% above the student's recent best, with the lesson floor as a minimum.
+export function getPersonalizedTarget(lessonFloorWpm: number, studentBestWpm: number): number {
+  if (studentBestWpm === 0) return lessonFloorWpm
+  return Math.max(lessonFloorWpm, Math.round(studentBestWpm * 1.05))
+}

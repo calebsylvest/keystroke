@@ -5,7 +5,7 @@ import { calculateWpm, calculateAccuracy } from '../utils/typing'
 const IGNORED_KEYS = new Set([
   'Shift', 'CapsLock', 'Meta', 'Control', 'Alt', 'Tab',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-  'Enter', 'Escape',
+  'Escape',
 ])
 
 export function useTypingEngine(content: string): TypingEngineState {
@@ -53,7 +53,10 @@ export function useTypingEngine(content: string): TypingEngineState {
       return
     }
 
-    if (key.length !== 1) return
+    // Normalize Enter key to \n for lessons that contain newlines
+    const normalizedKey = key === 'Enter' ? '\n' : key
+
+    if (normalizedKey.length !== 1) return
 
     // Start timer on first real keypress
     if (!isStartedRef.current) {
@@ -71,7 +74,7 @@ export function useTypingEngine(content: string): TypingEngineState {
     const idx = currentIndexRef.current
     totalKeystrokesRef.current += 1
 
-    if (key === content[idx]) {
+    if (normalizedKey === content[idx]) {
       const newChars = [...typedCharsRef.current]
       newChars[idx] = 'correct'
       typedCharsRef.current = newChars

@@ -9,10 +9,15 @@ interface LessonCardProps {
 }
 
 const STAGE_LABELS: Record<string, string> = {
+  posture: 'Setup',
   home_row: 'Home Row',
   top_row: 'Top Row',
   bottom_row: 'Bottom Row',
   full_keyboard: 'Full Keyboard',
+  capitals: 'Capitals',
+  numbers: 'Numbers',
+  symbols: 'Symbols',
+  real_world: 'Real World',
   speed: 'Speed',
   accuracy: 'Accuracy',
 }
@@ -47,14 +52,16 @@ export default function LessonCard({ lesson, status, bestAttempt, hasAttempt }: 
           </div>
           <h2 className="text-base font-semibold text-gray-900 mb-1">{lesson.title}</h2>
           <p className="text-sm text-gray-500 line-clamp-1">{lesson.description}</p>
-          <div className="flex gap-4 mt-2 text-xs text-gray-500">
-            <span>Target: {lesson.targetWpm} WPM</span>
-            <span>{lesson.targetAccuracy}% accuracy</span>
-            {passed && bestAttempt && (
-              <span className="text-green-600 font-medium">Best: {bestAttempt.wpm} WPM</span>
-            )}
-          </div>
-          {!passed && hasAttempt && !locked && (
+          {lesson.stage !== 'posture' && (
+            <div className="flex gap-4 mt-2 text-xs text-gray-500">
+              <span>Target: {lesson.targetWpm} WPM</span>
+              <span>{lesson.targetAccuracy}% accuracy</span>
+              {passed && bestAttempt && bestAttempt.wpm > 0 && (
+                <span className="text-green-600 font-medium">Best: {bestAttempt.wpm} WPM</span>
+              )}
+            </div>
+          )}
+          {!passed && hasAttempt && !locked && lesson.stage !== 'posture' && (
             <div className="mt-1 text-xs text-gray-400">Keep practicing — you haven't passed yet</div>
           )}
         </div>
@@ -81,7 +88,7 @@ export default function LessonCard({ lesson, status, bestAttempt, hasAttempt }: 
                 to={`/lessons/${lesson.id}`}
                 className="px-4 py-2 rounded-md text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto text-center block"
               >
-                Start
+                {lesson.stage === 'posture' ? 'Read' : 'Start'}
               </Link>
             )}
           </div>
